@@ -1,7 +1,7 @@
 /**
  * Lí Lịch Trực Tuyến - Âu Phước Tiến (71K32CNTT03)
- * Taste-Skill 2.5 Edition • Pink & White Glassmorphism • Be Vietnam Pro
- * Interactive Code Tabs • Swarm Cursors • YouTube Autoplay Music Controller
+ * UI/UX Pro Max Edition • Pink Ceramic & Obsidian Studio Glassmorphism
+ * Copy Toast • Accessible Lightbox Dialog • Interactive Stack Hub • YouTube Music Controller
  */
 
 // ------------------------------------------------------------------
@@ -49,16 +49,22 @@
           ? 'Đang phát'
           : 'Nhạc nền';
       }
+      navBtn.setAttribute('aria-pressed', String(isPlaying));
     }
     if (playBtn) {
       const ic = playBtn.querySelector('i');
       if (ic) ic.className = isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+      playBtn.setAttribute('aria-label', isPlaying ? 'Tạm dừng nhạc nền' : 'Phát nhạc nền');
+      playBtn.setAttribute('aria-pressed', String(isPlaying));
     }
     if (muteBtn) {
       const mic = muteBtn.querySelector('i');
-      if (mic) mic.className = isMuted || autoMutedForPolicy ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+      const muted = isMuted || autoMutedForPolicy;
+      if (mic) mic.className = muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
       muteBtn.classList.toggle('is-alert', autoMutedForPolicy);
-      muteBtn.title = isMuted || autoMutedForPolicy ? 'Bật âm thanh' : 'Tắt âm thanh';
+      muteBtn.title = muted ? 'Bật âm thanh' : 'Tắt âm thanh';
+      muteBtn.setAttribute('aria-label', muted ? 'Bật âm thanh nhạc nền' : 'Tắt âm thanh nhạc nền');
+      muteBtn.setAttribute('aria-pressed', String(muted));
     }
     if (unmuteHint) {
       unmuteHint.hidden = !(autoMutedForPolicy && !userPaused);
@@ -66,8 +72,8 @@
     if (eq) eq.classList.toggle('playing', isPlaying);
     if (menuMusicBtn) {
       menuMusicBtn.innerHTML = soundActive
-        ? '<i class="fa-solid fa-pause"></i> Tạm dừng Nhạc nền'
-        : '<i class="fa-solid fa-music"></i> Phát Nhạc nền';
+        ? '<i class="fa-solid fa-pause" aria-hidden="true"></i> Tạm dừng Nhạc nền'
+        : '<i class="fa-solid fa-music" aria-hidden="true"></i> Phát Nhạc nền';
     }
   }
 
@@ -186,7 +192,7 @@
           }
         },
         onError: (event) => {
-          // Error 101 / 150: original copyright owner disabled third-party embedding -> switch to embeddable cover seamlessly
+          // Error 101 / 150: copyright owner disabled embed -> switch seamlessly to Acoustic cover
           if (fallbackIdx + 1 < YT_FALLBACK_IDS.length) {
             fallbackIdx += 1;
             currentVideoId = YT_FALLBACK_IDS[fallbackIdx];
@@ -222,7 +228,6 @@
           } else if (event.data === YTState.PAUSED) {
             isPlaying = false;
           } else if (event.data === YTState.ENDED) {
-            // Loop cleanly from the beginning when song ends
             savedPosSec = 0;
             pendingResumeSeekSec = null;
             if (!userPaused && !document.hidden) {
@@ -245,7 +250,6 @@
     }
   };
 
-  // Unlock sound smoothly on the first user gesture anywhere if browser muted autoplay
   const unlockAudioOnFirstGesture = () => {
     if (!ready || !player || userPaused || document.hidden) return;
     if (autoMutedForPolicy || !isPlaying) {
@@ -256,7 +260,6 @@
     window.addEventListener(evt, unlockAudioOnFirstGesture, { capture: true, passive: true });
   });
 
-  // Pause cleanly when switching to another tab/window; resume from exact saved timestamp when back
   document.addEventListener('visibilitychange', () => {
     if (!player || !ready) return;
     if (document.hidden) {
@@ -304,6 +307,8 @@
         const collapsed = dock.classList.toggle('collapsed');
         const ic = dockToggle.querySelector('i');
         if (ic) ic.className = collapsed ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+        dockToggle.setAttribute('aria-expanded', String(!collapsed));
+        dockToggle.setAttribute('aria-label', collapsed ? 'Mở rộng trình phát nhạc' : 'Thu gọn trình phát nhạc');
       });
     }
     syncUI();
@@ -311,7 +316,7 @@
 })();
 
 // ------------------------------------------------------------------
-// 2. Page Interactions: Bento Tabs, Menu Dropdown, Swarm, Filter, Lightbox
+// 2. UI/UX Pro Max Interactions: Toast, Copy, Tabs, Lightbox, Scroll
 // ------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
   if ('scrollRestoration' in history) {
@@ -319,13 +324,58 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
-  // Clean Pink & White mode
-  document.documentElement.removeAttribute('data-theme');
-  try {
-    localStorage.removeItem('apt_theme');
-  } catch (_) {}
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Quick Menu Dropdown ("Menu" button in Navbar)
+  // Accessible Toast Helper
+  const toastEl = document.getElementById('toastNotification');
+  const toastTextEl = document.getElementById('toastText');
+  let toastTimer = null;
+
+  const showToast = (msg) => {
+    if (!toastEl || !toastTextEl) return;
+    toastTextEl.textContent = msg;
+    toastEl.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2800);
+  };
+
+  // Safe Clipboard Helper (works on https, localhost, and file fallback)
+  const copyText = async (text) => {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (_) {}
+    document.body.removeChild(ta);
+    return ok;
+  };
+
+  // Click-to-Copy Spec Tiles, Email, MSSV & Zalo
+  document.querySelectorAll('[data-copy]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      const value = el.getAttribute('data-copy');
+      const label = el.getAttribute('data-copy-label') || value;
+      if (!value) return;
+      const ok = await copyText(value);
+      showToast(ok ? `Đã sao chép ${label}` : `Không thể tự sao chép: ${value}`);
+    });
+  });
+
+  // Quick Menu Dropdown
   const menuBtn = document.getElementById('menuToggleBtn');
   const menuDropdown = document.getElementById('quickMenuDropdown');
 
@@ -348,28 +398,36 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.addEventListener('click', (e) => {
-      if (!menuDropdown.hidden && !menuDropdown.contains(e.target) && e.target !== menuBtn) {
+      if (!menuDropdown.hidden && !menuDropdown.contains(e.target) && !menuBtn.contains(e.target)) {
         closeMenu();
       }
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeMenu();
+      if (e.key === 'Escape' && !menuDropdown.hidden) {
+        closeMenu();
+        menuBtn.focus();
+      }
     });
   }
 
-  // Interactive Bento Live Code Tabs (taste-skill live UI fragment)
+  // Interactive Bento Live Code Tabs + Code Copy
   const codeTabBtns = document.querySelectorAll('.code-tab-btn');
   const codeViews = document.querySelectorAll('.code-view');
   const codeHintText = document.getElementById('codeHintText');
+  const copyCodeBtn = document.getElementById('copyCodeBtn');
 
   codeTabBtns.forEach((tabBtn) => {
     tabBtn.addEventListener('click', () => {
       const targetId = tabBtn.getAttribute('data-code-target');
       const hintMsg = tabBtn.getAttribute('data-code-hint');
 
-      codeTabBtns.forEach((b) => b.classList.remove('is-on'));
+      codeTabBtns.forEach((b) => {
+        b.classList.remove('is-on');
+        b.setAttribute('aria-selected', 'false');
+      });
       tabBtn.classList.add('is-on');
+      tabBtn.setAttribute('aria-selected', 'true');
 
       codeViews.forEach((v) => {
         v.classList.toggle('is-on', v.id === targetId);
@@ -381,10 +439,55 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  if (copyCodeBtn) {
+    copyCodeBtn.addEventListener('click', async () => {
+      const activeView = document.querySelector('.code-view.is-on');
+      if (!activeView) return;
+      const lines = Array.from(activeView.querySelectorAll('.code-ln')).map((row) => {
+        const clone = row.cloneNode(true);
+        const num = clone.querySelector('.code-num');
+        if (num) num.remove();
+        return clone.textContent;
+      });
+      const codeStr = lines.join('\n');
+      const ok = await copyText(codeStr);
+      const labelSpan = copyCodeBtn.querySelector('span');
+      const iconEl = copyCodeBtn.querySelector('i');
+      if (ok) {
+        if (labelSpan) labelSpan.textContent = 'Copied';
+        if (iconEl) iconEl.className = 'fa-solid fa-check';
+        showToast('Đã sao chép đoạn mã mẫu');
+        setTimeout(() => {
+          if (labelSpan) labelSpan.textContent = 'Copy';
+          if (iconEl) iconEl.className = 'fa-regular fa-copy';
+        }, 1600);
+      }
+    });
+  }
+
+  // Interactive 12-Tile Stack Hub Inspector
+  const stackTiles = document.querySelectorAll('.stack-tile[data-stack-note]');
+  const stackDetailCaption = document.getElementById('stackDetailCaption');
+
+  stackTiles.forEach((tile) => {
+    tile.addEventListener('click', () => {
+      stackTiles.forEach((t) => {
+        t.classList.remove('is-selected');
+        t.setAttribute('aria-pressed', 'false');
+      });
+      tile.classList.add('is-selected');
+      tile.setAttribute('aria-pressed', 'true');
+      const note = tile.getAttribute('data-stack-note');
+      if (stackDetailCaption && note) {
+        stackDetailCaption.textContent = note;
+      }
+    });
+  });
+
   // Swarm Cursors Trigger Buttons
   const triggerSwarm = () => {
     if (window.__swarmRebuild) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       if (window.__swarmRebuild.app) {
         window.__swarmRebuild.restart();
       } else {
@@ -393,78 +496,145 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const swarmNavBtn = document.getElementById('swarmTriggerBtn');
-  const swarmHeroBtn = document.getElementById('heroSwarmBtn');
-  const menuSwarmBtn = document.getElementById('menuSwarmBtn');
+  ['swarmTriggerBtn', 'heroSwarmBtn', 'menuSwarmBtn'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', triggerSwarm);
+  });
 
-  if (swarmNavBtn) swarmNavBtn.addEventListener('click', triggerSwarm);
-  if (swarmHeroBtn) swarmHeroBtn.addEventListener('click', triggerSwarm);
-  if (menuSwarmBtn) menuSwarmBtn.addEventListener('click', triggerSwarm);
-
-  // Course Filter Controls
+  // Course Filter Controls with aria-pressed + live status
   const filterBtns = document.querySelectorAll('.filter-btn');
   const courseCards = document.querySelectorAll('.course-card');
+  const filterStatusEl = document.getElementById('courseFilterStatus');
 
   filterBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      filterBtns.forEach((b) => b.classList.remove('active'));
+      filterBtns.forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
       btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
 
       const filterVal = btn.getAttribute('data-filter');
+      let shown = 0;
 
       courseCards.forEach((card) => {
         const category = card.getAttribute('data-category');
         if (filterVal === 'all' || category === filterVal) {
           card.style.display = 'flex';
-          card.style.animation = 'fadeIn 0.35s ease';
+          if (!reducedMotion) card.style.animation = 'fadeIn 0.3s ease';
+          shown += 1;
         } else {
           card.style.display = 'none';
         }
       });
+
+      if (filterStatusEl) {
+        filterStatusEl.textContent = `Đang hiển thị ${shown} học phần.`;
+      }
     });
   });
 
-  // Frosted Pink Image Lightbox
-  window.openLightbox = function (src, caption) {
-    const lightbox = document.getElementById('imageLightbox');
-    const lightboxImg = document.getElementById('lightboxImg');
-    const lightboxCaption = document.getElementById('lightboxCaption');
+  // Accessible Frosted Lightbox Modal Dialog (Focus Trap + Restore Focus)
+  const lightbox = document.getElementById('imageLightbox');
+  const lightboxBackdrop = document.getElementById('lightboxBackdrop');
+  const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxCaption = document.getElementById('lightboxCaption');
+  let lastLightboxOpener = null;
 
+  window.openLightbox = function (src, caption, openerEl) {
     if (!lightbox || !lightboxImg) return;
-    lightbox.style.display = 'flex';
+    lastLightboxOpener = openerEl || document.activeElement;
     lightboxImg.src = src;
+    lightboxImg.alt = caption || 'Ảnh phóng to';
     if (lightboxCaption) lightboxCaption.textContent = caption || '';
+    lightbox.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (lightboxCloseBtn) {
+      requestAnimationFrame(() => lightboxCloseBtn.focus());
+    }
   };
 
   window.closeLightbox = function () {
-    const lightbox = document.getElementById('imageLightbox');
-    if (lightbox) lightbox.style.display = 'none';
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    document.body.style.overflow = '';
+    if (lastLightboxOpener && typeof lastLightboxOpener.focus === 'function') {
+      lastLightboxOpener.focus();
+      lastLightboxOpener = null;
+    }
   };
 
+  if (lightboxBackdrop) lightboxBackdrop.addEventListener('click', window.closeLightbox);
+  if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', window.closeLightbox);
+
   document.addEventListener('keydown', (e) => {
+    if (!lightbox || lightbox.hidden) return;
     if (e.key === 'Escape') {
+      e.preventDefault();
       window.closeLightbox();
+    } else if (e.key === 'Tab' && lightboxCloseBtn) {
+      // Single focusable control in dialog: trap Tab smoothly on Close button
+      e.preventDefault();
+      lightboxCloseBtn.focus();
     }
   });
 
-  // Active Nav Link Highlight on Scroll
-  const sections = document.querySelectorAll('section, header');
-  const navLinks = document.querySelectorAll('.nav-menu a');
+  // Print / Save PDF CV Button
+  const printCvBtn = document.getElementById('printCvBtn');
+  if (printCvBtn) {
+    printCvBtn.addEventListener('click', () => window.print());
+  }
 
-  window.addEventListener('scroll', () => {
+  // GPU Scroll Progress Bar, Active Nav State & Back-to-Top Floating Button
+  const progressBar = document.getElementById('navScrollProgress');
+  const scrollTopBtn = document.getElementById('scrollTopBtn');
+  const sections = document.querySelectorAll('section[id], header[id]');
+  const navLinks = document.querySelectorAll('.nav-menu a');
+  let scrollTick = false;
+
+  const updateScrollChrome = () => {
+    scrollTick = false;
+    const doc = document.documentElement;
+    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+
+    if (progressBar) {
+      progressBar.style.setProperty('--scroll-progress', ratio.toFixed(4));
+    }
+
+    if (scrollTopBtn) {
+      scrollTopBtn.hidden = window.scrollY < 420;
+    }
+
     let current = '';
     sections.forEach((sec) => {
-      const top = sec.offsetTop - 130;
-      if (window.scrollY >= top) {
+      if (window.scrollY >= sec.offsetTop - 140) {
         current = sec.getAttribute('id');
       }
     });
 
     navLinks.forEach((link) => {
-      link.classList.remove('active');
-      if (link.getAttribute('href') === `#${current}`) {
-        link.classList.add('active');
-      }
+      link.classList.toggle('active', link.getAttribute('href') === `#${current}`);
     });
-  }, { passive: true });
+  };
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!scrollTick) {
+        scrollTick = true;
+        requestAnimationFrame(updateScrollChrome);
+      }
+    },
+    { passive: true }
+  );
+  updateScrollChrome();
+
+  if (scrollTopBtn) {
+    scrollTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, left: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+    });
+  }
 });
