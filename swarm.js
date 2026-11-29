@@ -39,10 +39,10 @@
   const RED = "#F43F5E";
   const RULER = 20;
   const isCompact = typeof innerWidth !== "undefined" && innerWidth < 768;
-  const MIN_AGENTS = isCompact ? 5 : 7;
-  const MAX_AGENTS = isCompact ? 7 : 10;
-  const FLOCK_AGENTS = isCompact ? 6 : 9;
-  const INTRO_AGENTS = isCompact ? 5 : 8;
+  const MIN_AGENTS = isCompact ? 4 : 6;
+  const MAX_AGENTS = isCompact ? 6 : 8;
+  const FLOCK_AGENTS = isCompact ? 4 : 6;
+  const INTRO_AGENTS = isCompact ? 4 : 6;
   const MAX_ITEMS = 4000;
   const MAX_WORLD_H = 40000;
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -2094,7 +2094,7 @@
       this.frontier = 0;
       this.vel = 0;
       this.tempo = 1;
-      this.speed = 2.35;
+      this.speed = 1.85;
       this.time = 0;
       this.rulers = { want: 0, t: 0, lastNeed: -10 };
       this.lastScroll = null;
@@ -2137,9 +2137,9 @@
         shape: "arrow", press: 0, task: null, gen: null, ov: null,
         idleFor: 0, leaving: false, worked: false, sticky: false,
         vx: 0, vy: 0, angle: 0,
-        speed: fast ? rand(1000, 1500) : rand(300, 750),
-        force: fast ? rand(3500, 6000) : rand(700, 1800),
-        spin: fast ? rand(2.2, 3.4) : rand(0.8, 1.8),
+        speed: fast ? rand(420, 620) : rand(220, 420),
+        force: fast ? rand(1100, 1700) : rand(500, 1000),
+        spin: fast ? rand(1.1, 1.6) : rand(0.6, 1.1),
         curl: rand(-1, 1), orbit: rand(70, 170), follow: false,
       };
     }
@@ -2288,7 +2288,7 @@
       this.vel = Math.max(this.vel * Math.exp(-dt * 1.2), this.vel * 0.7 + sv * 0.3);
       if (this.started) this.frontier = Math.max(this.frontier, this.viewBot);
       const avail = this.started ? this.available() : [];
-      this.tempo = clamp(2.8 + this.vel / 900 + (avail.length / Math.max(1, this.cursors.length)) * 0.55, 2.8, 5.8) * this.speed;
+      this.tempo = clamp(1.95 + this.vel / 1000 + (avail.length / Math.max(1, this.cursors.length)) * 0.35, 1.95, 3.45) * this.speed;
 
       if (this.rulers.want > 0) this.rulers.lastNeed = this.time;
       const rt = this.time - this.rulers.lastNeed < 0.7 ? 1 : 0;
@@ -2476,7 +2476,7 @@
         const ang = Math.atan2(vy, vx);
         const off = (c.orbit - 120) * 0.55 * scale;
         const rr = R * (1 + 0.3 * Math.sin(3 * ang + time * 0.7)) + off;
-        const tang = 300 * (0.7 + c.spin * 0.2) * swirl;
+        const tang = 145 * (0.7 + c.spin * 0.18) * swirl;
         const rad = clamp((rr - d) * 4, -2600, 1400);
         const far = Math.min(1, Math.max(0, (d - rr) / 600));
         want.push([-ny * tang + nx * rad - ny * c.curl * 400 * far, nx * tang + ny * rad + nx * c.curl * 400 * far]);
@@ -2570,7 +2570,7 @@
         if (o.onStep) o.onStep();
         return;
       }
-      const dur = clamp(0.12 + Math.sqrt(dist) * 0.021, 0.14, 0.9) / (o.speed || 1);
+      const dur = clamp(0.15 + Math.sqrt(dist) * 0.022, 0.17, 0.9) / (o.speed || 1);
       const bend = (o.bend != null ? o.bend : (Math.random() < 0.5 ? -1 : 1) * rand(0.04, 0.14)) * Math.min(dist, 600);
       let t = 0;
       while (t < dur) {
@@ -2626,8 +2626,8 @@
         const top = this.viewTop;
         const bot = this.viewBot;
         const p = { x: rand(vp.sx + vp.vw * 0.17, vp.sx + vp.vw * 0.83), y: rand(top + (bot - top) * 0.2, top + (bot - top) * 0.8) };
-        yield* this.moveTo(c, p, { speed: 0.35 });
-        let w = rand(0.4, 1.4);
+        yield* this.moveTo(c, p, { speed: 0.25 });
+        let w = rand(0.8, 1.8);
         while (w > 0) {
           w -= yield;
           if (c.y < this.viewTop || c.y > this.viewBot) break;
@@ -3070,7 +3070,7 @@
       this.tour = !this.flockOnly;
       this.tourV = 0;
       this.tourAcc = 0;
-      this.tourDelay = 0.25;
+      this.tourDelay = 0.55;
       this.manualPauseUntil = 0;
       this.complete = false;
       this.timing = {};
@@ -3244,8 +3244,8 @@
       }
       const crew = Math.max(MIN_AGENTS, E.cursors.filter((c) => !c.leaving).length);
       const backlog = E.backlog();
-      const target = backlog <= Math.max(24, crew * 2.2) ? 680 : backlog <= crew * 3.5 ? 520 : 380;
-      this.tourV += (target - this.tourV) * Math.min(1, dt * 3.6);
+      const target = backlog <= Math.max(18, crew * 1.8) ? 450 : backlog <= crew * 3.0 ? 350 : 270;
+      this.tourV += (target - this.tourV) * Math.min(1, dt * 2.8);
       this.tourAcc += this.tourV * dt;
       if (this.tourAcc >= 1) {
         const d = Math.floor(this.tourAcc);
