@@ -535,7 +535,113 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Accessible Frosted Lightbox Modal Dialog (Focus Trap + Restore Focus)
+  // In-Card Spring Zoom Controller (Scoped inside Profile Window Card for Avatar & QR)
+  const profileCardEl = document.querySelector('.profile-card');
+  const cardStageEl = document.getElementById('profileCardStage');
+  const cardStageBody = document.getElementById('cardStageBody');
+  const cardStageBackdrop = document.getElementById('cardStageBackdrop');
+  const cardStageCloseBtn = document.getElementById('cardStageCloseBtn');
+  const cardStageMediaBtn = document.getElementById('cardStageMediaBtn');
+  const cardStageImg = document.getElementById('cardStageImg');
+  const cardStageTitle = document.getElementById('cardStageTitle');
+  const cardStageSub = document.getElementById('cardStageSub');
+  const cardStageActions = document.getElementById('cardStageActions');
+  const cardStageCopyBtn = document.getElementById('cardStageCopyBtn');
+  let lastCardOpener = null;
+
+  const CARD_STAGE_DATA = {
+    avatar: {
+      src: 'assets/avatar_tien.jpg?v=2026112502',
+      alt: 'Ảnh đại diện Âu Phước Tiến',
+      title: 'Âu Phước Tiến • VLU K32',
+      sub: 'Sinh viên Khoa Công nghệ Thông tin (71K32CNTT03)',
+      origin: '50% 22%',
+      showActions: false,
+    },
+    qr: {
+      src: 'assets/qr_donate.jpg?v=2026112903',
+      alt: 'Mã QR MB Bank — Âu Phước Tiến (STK: 0779770946)',
+      title: 'QR Ủng hộ • MB Bank',
+      sub: 'Quét mã hoặc sao chép nhanh STK: 0779770946',
+      origin: '50% 80%',
+      showActions: true,
+    },
+  };
+
+  const openCardStage = (mode, openerEl) => {
+    const data = CARD_STAGE_DATA[mode];
+    if (!cardStageEl || !cardStageImg || !data) return;
+    lastCardOpener = openerEl || document.activeElement;
+    cardStageEl.setAttribute('data-mode', mode);
+    if (cardStageBody) cardStageBody.style.transformOrigin = data.origin;
+    cardStageImg.src = data.src;
+    cardStageImg.alt = data.alt;
+    if (cardStageTitle) cardStageTitle.textContent = data.title;
+    if (cardStageSub) cardStageSub.textContent = data.sub;
+    if (cardStageActions) cardStageActions.hidden = !data.showActions;
+
+    document.querySelectorAll('[data-card-zoom]').forEach((b) => {
+      b.setAttribute('aria-expanded', String(b === openerEl));
+    });
+    if (profileCardEl) profileCardEl.classList.add('is-stage-open');
+    cardStageEl.classList.add('is-open');
+    cardStageEl.setAttribute('aria-hidden', 'false');
+    if (cardStageCloseBtn) {
+      requestAnimationFrame(() => cardStageCloseBtn.focus());
+    }
+  };
+
+  const closeCardStage = () => {
+    if (!cardStageEl || !cardStageEl.classList.contains('is-open')) return;
+    cardStageEl.classList.remove('is-open');
+    cardStageEl.setAttribute('aria-hidden', 'true');
+    if (profileCardEl) profileCardEl.classList.remove('is-stage-open');
+    document.querySelectorAll('[data-card-zoom]').forEach((b) => {
+      b.setAttribute('aria-expanded', 'false');
+    });
+    if (lastCardOpener && typeof lastCardOpener.focus === 'function') {
+      lastCardOpener.focus();
+      lastCardOpener = null;
+    }
+  };
+
+  document.querySelectorAll('[data-card-zoom]').forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      const mode = trigger.getAttribute('data-card-zoom');
+      const isAlreadySame =
+        cardStageEl &&
+        cardStageEl.classList.contains('is-open') &&
+        cardStageEl.getAttribute('data-mode') === mode;
+      if (isAlreadySame) {
+        closeCardStage();
+      } else {
+        openCardStage(mode, trigger);
+      }
+    });
+  });
+
+  if (cardStageCloseBtn) cardStageCloseBtn.addEventListener('click', closeCardStage);
+  if (cardStageMediaBtn) cardStageMediaBtn.addEventListener('click', closeCardStage);
+  if (cardStageBackdrop) cardStageBackdrop.addEventListener('click', closeCardStage);
+
+  document.addEventListener('keydown', (e) => {
+    if (!cardStageEl || !cardStageEl.classList.contains('is-open')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeCardStage();
+    } else if (e.key === 'Tab') {
+      const focusables = [cardStageCloseBtn, cardStageMediaBtn, !cardStageActions?.hidden ? cardStageCopyBtn : null].filter(Boolean);
+      if (!focusables.length) return;
+      const idx = focusables.indexOf(document.activeElement);
+      e.preventDefault();
+      const next = e.shiftKey
+        ? focusables[(idx - 1 + focusables.length) % focusables.length]
+        : focusables[(idx + 1) % focusables.length];
+      next.focus();
+    }
+  });
+
+  // Accessible Frosted Lightbox Modal Dialog (Education Photos)
   const lightbox = document.getElementById('imageLightbox');
   const lightboxBackdrop = document.getElementById('lightboxBackdrop');
   const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');

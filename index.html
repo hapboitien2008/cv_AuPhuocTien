@@ -35,7 +35,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=2026112902">
+  <link rel="stylesheet" href="style.css?v=2026112903">
 </head>
 <body>
   <a href="#mainContent" class="skip-link">Chuyển đến nội dung chính</a>
@@ -164,7 +164,7 @@
           </div>
 
           <div class="profile-avatar-wrap">
-            <button type="button" class="avatar-trigger" onclick="openLightbox('assets/avatar_tien.jpg?v=2026112502', 'Âu Phước Tiến — Sinh viên Khoa Công nghệ Thông tin (VLU)', this)" aria-label="Phóng to ảnh đại diện của Âu Phước Tiến">
+            <button type="button" id="profileAvatarTrigger" class="avatar-trigger" data-card-zoom="avatar" aria-expanded="false" aria-controls="profileCardStage" aria-label="Phóng to ảnh đại diện ngay trong khung hồ sơ">
               <div class="profile-avatar-box">
                 <img src="assets/avatar_tien.jpg?v=2026112502" width="132" height="132" alt="Ảnh đại diện Âu Phước Tiến" class="avatar-img" loading="eager" decoding="async">
                 <span class="avatar-zoom-chip" aria-hidden="true"><i class="fa-solid fa-expand"></i></span>
@@ -188,7 +188,7 @@
               <span>Công cụ cốt lõi</span>
             </div>
             <div class="mini-stat">
-              <strong class="mono-val">2028</strong>
+              <strong class="mono-val">2031</strong>
               <span>Dự kiến tốt nghiệp</span>
             </div>
           </div>
@@ -219,6 +219,22 @@
             </div>
           </div>
 
+          <div class="profile-qr-strip">
+            <button type="button" id="profileQrTrigger" class="qr-thumb-btn" data-card-zoom="qr" aria-expanded="false" aria-controls="profileCardStage" aria-label="Phóng to mã QR MB Bank ngay trong khung hồ sơ">
+              <span class="qr-mini-frame">
+                <img src="assets/qr_donate.jpg?v=2026112903" width="52" height="78" alt="Thẻ QR MB Bank của Âu Phước Tiến" class="qr-mini-img" loading="eager" decoding="async">
+              </span>
+              <span class="qr-strip-info">
+                <strong>QR Ủng hộ • MB Bank</strong>
+                <small class="mono-val">0779770946 • Chạm xem QR</small>
+              </span>
+              <span class="qr-expand-badge" aria-hidden="true"><i class="fa-solid fa-qrcode"></i></span>
+            </button>
+            <button type="button" class="qr-copy-btn" data-copy="0779770946" data-copy-label="STK MB Bank: 0779770946" title="Sao chép STK MB Bank 0779770946" aria-label="Sao chép số tài khoản MB Bank 0779770946">
+              <i class="fa-regular fa-copy" aria-hidden="true"></i>
+            </button>
+          </div>
+
           <div class="social-links">
             <a href="https://github.com/hapboitien2008" target="_blank" rel="noopener noreferrer" class="social-btn" title="GitHub cá nhân" aria-label="GitHub">
               <i class="fa-brands fa-github" aria-hidden="true"></i>
@@ -238,6 +254,32 @@
             <a href="mailto:tien.2674802010764@vanlanguni.vn" class="social-btn" title="Gửi Email trực tiếp" aria-label="Gửi Email">
               <i class="fa-solid fa-envelope" aria-hidden="true"></i>
             </a>
+          </div>
+
+          <!-- In-Card Spring Zoom Overlay Stage (Scoped strictly inside Profile Card) -->
+          <div id="profileCardStage" class="card-stage-modal" data-mode="avatar" data-swarm-skip="true" role="dialog" aria-modal="false" aria-labelledby="cardStageTitle" aria-hidden="true">
+            <div class="card-stage-backdrop" id="cardStageBackdrop"></div>
+            <div class="card-stage-body" id="cardStageBody">
+              <div class="card-stage-top">
+                <span id="cardStageTitle" class="card-stage-title">Ảnh đại diện</span>
+                <button type="button" id="cardStageCloseBtn" class="card-stage-close" aria-label="Thu nhỏ khung xem">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                  <span>Thu nhỏ</span>
+                </button>
+              </div>
+              <button type="button" id="cardStageMediaBtn" class="card-stage-media-wrap" aria-label="Nhấn để thu nhỏ lại">
+                <img id="cardStageImg" src="assets/avatar_tien.jpg?v=2026112502" alt="Ảnh phóng to trong khung hồ sơ" class="card-stage-img">
+              </button>
+              <div class="card-stage-foot">
+                <p id="cardStageSub" class="card-stage-sub">Âu Phước Tiến • IT Engineering K32</p>
+                <div id="cardStageActions" class="card-stage-actions" hidden>
+                  <button type="button" id="cardStageCopyBtn" class="btn-stage-copy" data-copy="0779770946" data-copy-label="STK MB Bank: 0779770946">
+                    <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                    <span class="mono-val">Copy STK: 0779770946</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -466,7 +508,7 @@
               <div class="edu-content">
                 <div class="edu-header">
                   <span class="edu-stage"><i class="fa-solid fa-building-columns" aria-hidden="true"></i> Bậc Đại học • Đang theo học</span>
-                  <span class="edu-period mono-val">2024 – 2028</span>
+                  <span class="edu-period mono-val">2027 – 2031</span>
                 </div>
                 <h3 class="edu-school-name">Trường Đại học Văn Lang (VLU)</h3>
                 <div class="edu-meta-items">
@@ -838,6 +880,6 @@
   <script src="https://www.youtube.com/iframe_api" async></script>
   <!-- Swarm Cursors Engine -->
   <script src="swarm.js?v=2026112503"></script>
-  <script src="script.js?v=2026112901"></script>
+  <script src="script.js?v=2026112903"></script>
 </body>
 </html>
