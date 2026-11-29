@@ -39,10 +39,10 @@
   const RED = "#F43F5E";
   const RULER = 20;
   const isCompact = typeof innerWidth !== "undefined" && innerWidth < 768;
-  const MIN_AGENTS = isCompact ? 5 : 8;
-  const MAX_AGENTS = isCompact ? 9 : 16;
-  const FLOCK_AGENTS = isCompact ? 6 : 10;
-  const INTRO_AGENTS = isCompact ? 6 : 10;
+  const MIN_AGENTS = isCompact ? 5 : 7;
+  const MAX_AGENTS = isCompact ? 7 : 10;
+  const FLOCK_AGENTS = isCompact ? 6 : 9;
+  const INTRO_AGENTS = isCompact ? 5 : 8;
   const MAX_ITEMS = 4000;
   const MAX_WORLD_H = 40000;
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -1515,7 +1515,7 @@
 @keyframes swap{from{opacity:0;filter:blur(6px)}}
 .m>.fr{position:absolute;inset:0;pointer-events:none}
 .l svg{position:absolute;left:0;top:0;overflow:visible}
-.bd{position:absolute;opacity:0;-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);box-shadow:0 1px 0 rgba(0,0,0,.06);pointer-events:none}
+.bd{position:absolute;opacity:0;background:rgba(255,244,249,.94);box-shadow:0 1px 0 rgba(0,0,0,.06);pointer-events:none}
 .caret{display:inline-block;width:1.5px;height:1.1em;margin-left:1px;margin-right:-2.5px;vertical-align:text-bottom;background:currentColor;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .sa{background-color:rgba(236,72,153,.24)!important}
@@ -1523,9 +1523,9 @@
 .badges,.cursors{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .badge{position:absolute;transform:translate(-50%);padding:1px 5px;border-radius:4px;color:#fff;font:600 11px/16px "Be Vietnam Pro",system-ui,-apple-system,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cursor{position:absolute;left:0;top:0;will-change:transform}
-.cursor svg{position:absolute;overflow:visible;filter:drop-shadow(0 1px 2px rgba(219,39,119,.24))}
+.cursor svg{position:absolute;overflow:visible;filter:drop-shadow(0 1px 1px rgba(219,39,119,.2))}
 .rulers{position:absolute;inset:0;pointer-events:none}
-.ruler{position:absolute;background:rgba(255,235,244,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
+.ruler{position:absolute;background:rgba(255,235,244,.95);pointer-events:none}
 .ruler svg{display:block}
 .ruler-top{top:0;left:0;right:0;height:20px;border-bottom:1px solid rgba(244,114,182,.38)}
 .ruler-left{top:0;left:0;bottom:0;width:20px;border-right:1px solid rgba(244,114,182,.38)}
@@ -1622,7 +1622,7 @@
       const host = document.createElement("div");
       host.setAttribute("data-swarm-rebuild", "");
       host.style.cssText =
-        "all:initial !important;position:fixed !important;inset:0 !important;z-index:2147483647 !important;display:block !important;pointer-events:auto !important;contain:strict !important;opacity:1;transition:opacity .6s ease;";
+        "all:initial !important;position:fixed !important;inset:0 !important;z-index:2147483647 !important;display:block !important;pointer-events:none !important;contain:strict !important;opacity:1;transition:opacity .6s ease;";
       env.host = host;
       this.host = host;
       const root = host.attachShadow({ mode: "closed" });
@@ -2094,7 +2094,7 @@
       this.frontier = 0;
       this.vel = 0;
       this.tempo = 1;
-      this.speed = 1.65;
+      this.speed = 2.35;
       this.time = 0;
       this.rulers = { want: 0, t: 0, lastNeed: -10 };
       this.lastScroll = null;
@@ -2288,7 +2288,7 @@
       this.vel = Math.max(this.vel * Math.exp(-dt * 1.2), this.vel * 0.7 + sv * 0.3);
       if (this.started) this.frontier = Math.max(this.frontier, this.viewBot);
       const avail = this.started ? this.available() : [];
-      this.tempo = clamp(2.1 + this.vel / 900 + (avail.length / Math.max(1, this.cursors.length)) * 0.5, 2.1, 4.5) * this.speed;
+      this.tempo = clamp(2.8 + this.vel / 900 + (avail.length / Math.max(1, this.cursors.length)) * 0.55, 2.8, 5.8) * this.speed;
 
       if (this.rulers.want > 0) this.rulers.lastNeed = this.time;
       const rt = this.time - this.rulers.lastNeed < 0.7 ? 1 : 0;
@@ -3070,7 +3070,7 @@
       this.tour = !this.flockOnly;
       this.tourV = 0;
       this.tourAcc = 0;
-      this.tourDelay = 0.45;
+      this.tourDelay = 0.25;
       this.manualPauseUntil = 0;
       this.complete = false;
       this.timing = {};
@@ -3118,12 +3118,11 @@
       this.view.bg.classList.add("on");
       this.view.intro.classList.add("on");
       const mark = (k) => (this.timing[k] = Math.round(performance.now() - this.t0));
-      await sleep(20);
       await unhidePage();
       mark("blank");
       if (this.dead) return;
       try {
-        await Promise.race([document.fonts.ready, sleep(250)]);
+        await Promise.race([document.fonts.ready, sleep(120)]);
       } catch (_) {}
       mark("fonts");
       this.view.measure();
@@ -3145,8 +3144,6 @@
       this.engine.setModel(model);
       this.model = model;
       mark("mount");
-      const wait = 100 - (performance.now() - this.t0);
-      if (wait > 0) await sleep(wait);
       if (this.dead) return;
       this.env.scrollTo(0, 0);
       this.view.measure();
@@ -3247,8 +3244,8 @@
       }
       const crew = Math.max(MIN_AGENTS, E.cursors.filter((c) => !c.leaving).length);
       const backlog = E.backlog();
-      const target = backlog <= Math.max(20, crew * 1.4) ? 420 : backlog <= crew * 2.8 ? 340 : 260;
-      this.tourV += (target - this.tourV) * Math.min(1, dt * 2.8);
+      const target = backlog <= Math.max(24, crew * 2.2) ? 680 : backlog <= crew * 3.5 ? 520 : 380;
+      this.tourV += (target - this.tourV) * Math.min(1, dt * 3.6);
       this.tourAcc += this.tourV * dt;
       if (this.tourAcc >= 1) {
         const d = Math.floor(this.tourAcc);
@@ -3289,6 +3286,7 @@
     }
 
     destroy(reveal) {
+      this.tour = false;
       unhidePage();
       if (!this.view) {
         this.dead = true;
@@ -3414,7 +3412,7 @@
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     requestAnimationFrame(() => {
-      if (!app) start({ flockOnly: true });
+      if (!app) start();
     });
   };
 

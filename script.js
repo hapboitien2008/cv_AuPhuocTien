@@ -652,8 +652,22 @@ document.addEventListener('DOMContentLoaded', () => {
   );
   updateScrollChrome();
 
+  // Stop Swarm Auto-Scroll smoothly if the user manually clicks a section anchor link
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener('click', () => {
+      const app = window.__swarmRebuild && window.__swarmRebuild.app;
+      if (app && !app.complete) {
+        window.__swarmRebuild.stop(true);
+      }
+    });
+  });
+
   if (scrollTopBtn) {
     scrollTopBtn.addEventListener('click', () => {
+      const app = window.__swarmRebuild && window.__swarmRebuild.app;
+      if (app && !app.complete) {
+        window.__swarmRebuild.stop(true);
+      }
       window.scrollTo({ top: 0, left: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     });
   }
