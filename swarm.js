@@ -3063,13 +3063,14 @@
   // -------------------------------------------------------------------- app
 
   class App {
-    constructor() {
+    constructor(opts = {}) {
       this.dead = false;
+      this.flockOnly = !!opts.flockOnly;
       this.t0 = performance.now();
-      this.tour = true;
+      this.tour = !this.flockOnly;
       this.tourV = 0;
       this.tourAcc = 0;
-      this.tourDelay = 1.4;
+      this.tourDelay = 0.45;
       this.manualPauseUntil = 0;
       this.complete = false;
       this.timing = {};
@@ -3105,17 +3106,24 @@
       this.engine.onComplete = () => this.onComplete();
       this.bind();
       this.last = performance.now();
+      if (this.flockOnly) {
+        this.engine.ready = true;
+        this.engine.started = true;
+        this.onComplete(true);
+        this.raf = requestAnimationFrame((t) => this.frame(t));
+        return;
+      }
       this.raf = requestAnimationFrame((t) => this.frame(t));
       await nextFrame();
       this.view.bg.classList.add("on");
       this.view.intro.classList.add("on");
       const mark = (k) => (this.timing[k] = Math.round(performance.now() - this.t0));
-      await sleep(30);
+      await sleep(20);
       await unhidePage();
       mark("blank");
       if (this.dead) return;
       try {
-        await Promise.race([document.fonts.ready, sleep(1000)]);
+        await Promise.race([document.fonts.ready, sleep(250)]);
       } catch (_) {}
       mark("fonts");
       this.view.measure();
@@ -3137,7 +3145,7 @@
       this.engine.setModel(model);
       this.model = model;
       mark("mount");
-      const wait = 260 - (performance.now() - this.t0);
+      const wait = 100 - (performance.now() - this.t0);
       if (wait > 0) await sleep(wait);
       if (this.dead) return;
       this.env.scrollTo(0, 0);
@@ -3239,8 +3247,8 @@
       }
       const crew = Math.max(MIN_AGENTS, E.cursors.filter((c) => !c.leaving).length);
       const backlog = E.backlog();
-      const target = backlog <= Math.max(20, crew * 1.4) ? 290 : backlog <= crew * 2.8 ? 230 : 180;
-      this.tourV += (target - this.tourV) * Math.min(1, dt * 2.4);
+      const target = backlog <= Math.max(20, crew * 1.4) ? 420 : backlog <= crew * 2.8 ? 340 : 260;
+      this.tourV += (target - this.tourV) * Math.min(1, dt * 2.8);
       this.tourAcc += this.tourV * dt;
       if (this.tourAcc >= 1) {
         const d = Math.floor(this.tourAcc);
@@ -3249,7 +3257,7 @@
       }
     }
 
-    onComplete() {
+    onComplete(instant = false) {
       this.complete = true;
       this.tour = false;
       unhidePage();
@@ -3261,6 +3269,12 @@
       this.view.host.style.setProperty("pointer-events", "none", "important");
       const v = this.view;
       const layers = [v.bg, v.under, v.port, v.over, v.ov, v.badges, v.rulers, v.intro];
+      if (instant) {
+        for (const el of layers) {
+          if (el && el.parentNode) el.remove();
+        }
+        return;
+      }
       for (const el of layers) {
         if (!el) continue;
         el.style.transition = "opacity .45s ease";
@@ -3328,9 +3342,9 @@
   let app = null;
   let lastShot = null;
 
-  function start() {
+  function start(opts = {}) {
     if (app) return;
-    const a = (app = new App());
+    const a = (app = new App(opts));
     a.run().catch((err) => {
       console.error("[swarm-rebuild]", err);
       // A failed start must not leave the page hidden, an invisible overlay over it, or a
@@ -3398,7 +3412,10 @@
 
   const autoBoot = () => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    if (!app) start();
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    requestAnimationFrame(() => {
+      if (!app) start({ flockOnly: true });
+    });
   };
 
   if (document.readyState === "loading") {

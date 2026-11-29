@@ -35,7 +35,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=2026112903">
+  <link rel="stylesheet" href="style.css?v=2026112905">
 </head>
 <body>
   <a href="#mainContent" class="skip-link">Chuyển đến nội dung chính</a>
@@ -81,7 +81,7 @@
       </ul>
 
       <div class="nav-actions">
-        <button type="button" id="musicNavBtn" class="btn-music" aria-label="Điều khiển nhạc nền YouTube" title="Nhạc nền YouTube: Vì Anh Quá Đẹp Trai (Tự dừng khi sang tab khác)">
+        <button type="button" id="musicNavBtn" class="btn-music" aria-label="Điều khiển nhạc nền" title="Nhạc nền: Vì Anh Quá Đẹp Trai (Phát trực tiếp, tự dừng khi sang tab khác)">
           <i class="fa-solid fa-music" aria-hidden="true"></i>
           <span>Nhạc nền</span>
         </button>
@@ -470,7 +470,7 @@
               <div class="edu-content">
                 <div class="edu-header">
                   <span class="edu-stage"><i class="fa-solid fa-school" aria-hidden="true"></i> Bậc Trung học Phổ thông</span>
-                  <span class="edu-period mono-val">2021 – 2024</span>
+                  <span class="edu-period mono-val">2024 – 2026</span>
                 </div>
                 <h3 class="edu-school-name">Trường THCS &amp; THPT Lạc Hồng</h3>
                 <div class="edu-meta-items">
@@ -848,7 +848,7 @@
     <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
   </button>
 
-  <!-- Frosted Sakura YouTube Background Music Dock -->
+  <!-- Frosted Sakura Local Audio Music Dock -->
   <div id="musicDock" class="music-dock glass-sakura collapsed" data-swarm-skip="true">
     <div class="music-dock-head">
       <div class="music-dock-title">
@@ -869,17 +869,25 @@
     </div>
     <button type="button" id="musicUnmuteHint" class="music-unmute-hint" hidden>
       <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
-      <span>Chạm bất kỳ đâu để bật âm thanh</span>
+      <span>Chạm bất kỳ đâu để bật nhạc nền</span>
     </button>
-    <div id="ytEmbedWrap" class="yt-embed-wrap">
-      <div id="youtube-player"></div>
+    <div class="audio-drawer">
+      <div class="audio-meta-line">
+        <span>Vì Anh Quá Đẹp Trai • Local MP3</span>
+        <span class="audio-time-mono"><span id="musicCurTime">0:00</span> / <span id="musicDurTime">3:18</span></span>
+      </div>
+      <input type="range" id="musicSeekRange" class="audio-range" min="0" max="100" value="0" step="0.1" aria-label="Tua tiến độ nhạc nền">
+      <div class="audio-vol-row">
+        <i class="fa-solid fa-volume-low" aria-hidden="true"></i>
+        <input type="range" id="musicVolumeRange" class="audio-range" min="0" max="100" value="82" aria-label="Điều chỉnh âm lượng nhạc nền">
+        <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+      </div>
     </div>
+    <audio id="bgAudio" src="assets/bg_music.mp3?v=2026112904" preload="auto" loop playsinline></audio>
   </div>
 
-  <!-- YouTube Official IFrame API -->
-  <script src="https://www.youtube.com/iframe_api" async></script>
   <!-- Swarm Cursors Engine -->
-  <script src="swarm.js?v=2026112503"></script>
-  <script src="script.js?v=2026112903"></script>
+  <script src="swarm.js?v=2026112904"></script>
+  <script src="script.js?v=2026112904"></script>
 </body>
 </html>

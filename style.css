@@ -180,24 +180,23 @@ code, pre, .mono-val, .mono-inline, .brand-tag-mono, .course-code, .window-title
 .aura-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.42;
+  opacity: 0.72;
 }
 
 .aura-orb--top {
   top: -140px;
   right: -80px;
-  width: 520px;
-  height: 520px;
-  background: radial-gradient(circle, rgba(244, 114, 182, 0.34), rgba(251, 207, 232, 0.12) 60%, transparent 75%);
+  width: 560px;
+  height: 560px;
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.16) 0%, rgba(251, 207, 232, 0.06) 45%, transparent 72%);
 }
 
 .aura-orb--side {
-  top: 44%;
+  top: 40%;
   left: -160px;
-  width: 440px;
-  height: 440px;
-  background: radial-gradient(circle, rgba(251, 207, 232, 0.48), transparent 72%);
+  width: 480px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(251, 207, 232, 0.24) 0%, transparent 70%);
 }
 
 .navbar,
@@ -222,23 +221,21 @@ main,
 
 /* Tiered Surface Elevation Classes */
 .glass-ceramic {
-  background: var(--ceramic-bg);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid var(--ceramic-border);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-ceramic);
-  transition: transform 0.28s var(--m-ease), box-shadow 0.28s var(--m-ease), border-color 0.24s ease;
+  transition: transform 0.24s var(--m-ease), box-shadow 0.24s var(--m-ease), border-color 0.2s ease;
 }
 
 .glass-sakura {
   background: var(--sakura-bg);
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
   border: 1px solid var(--sakura-border);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-sakura);
-  transition: transform 0.28s var(--m-ease), box-shadow 0.28s var(--m-ease), border-color 0.24s ease;
+  transition: transform 0.24s var(--m-ease), box-shadow 0.24s var(--m-ease), border-color 0.2s ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -2788,6 +2785,11 @@ main,
   border-radius: 100px;
 }
 
+.music-dock.collapsed:has(.music-unmute-hint:not([hidden])) {
+  border-radius: 16px;
+  padding: 0.5rem 0.72rem;
+}
+
 .music-dock-head {
   display: flex;
   align-items: center;
@@ -2868,50 +2870,76 @@ main,
 
 .music-unmute-hint {
   width: 100%;
-  margin-bottom: 0.55rem;
-  padding: 0.4rem 0.7rem;
+  margin-top: 0.45rem;
+  margin-bottom: 0;
+  padding: 0.34rem 0.62rem;
   border-radius: 9px;
   background: rgba(219, 39, 119, 0.12);
   border: 1px dashed rgba(190, 24, 93, 0.48);
   color: var(--accent-deep);
-  font-size: 0.77rem;
+  font-size: 0.73rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
+}
+
+.music-dock:not(.collapsed) .music-unmute-hint {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
 }
 
 .music-unmute-hint[hidden] {
   display: none;
 }
 
-.yt-embed-wrap {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #1b0e17;
-  border: 1px solid rgba(255, 255, 255, 0.85);
+.audio-drawer {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(244, 114, 182, 0.34);
+  border-radius: 13px;
+  padding: 0.72rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
 }
 
-.yt-embed-wrap iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  display: block;
+.audio-meta-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-heading);
 }
 
-.music-dock.collapsed .yt-embed-wrap {
-  position: fixed;
-  left: 0;
-  bottom: 0;
-  width: 2px;
-  height: 2px;
-  opacity: 0.001;
-  pointer-events: none;
+.audio-time-mono {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-range {
+  width: 100%;
+  accent-color: var(--accent-rose);
+  height: 5px;
+  cursor: pointer;
+}
+
+.audio-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--accent-deep);
+}
+
+.music-dock.collapsed .audio-drawer {
+  display: none;
 }
 
 /* =====================================================================

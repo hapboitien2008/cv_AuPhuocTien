@@ -1,50 +1,52 @@
 /**
  * Lí Lịch Trực Tuyến - Âu Phước Tiến (71K32CNTT03)
  * UI/UX Pro Max Edition • Pink Ceramic & Obsidian Studio Glassmorphism
- * Copy Toast • Accessible Lightbox Dialog • Interactive Stack Hub • YouTube Music Controller
+ * Instant Local MP3 Music Player • In-Card Zoom & QR • Accessible Interactive UI
  */
 
 // ------------------------------------------------------------------
-// 1. YouTube Background Music Controller (Vì Anh Quá Đẹp Trai)
+// 1. Instant Local HTML5 Background Music Controller (Vì Anh Quá Đẹp Trai)
 // ------------------------------------------------------------------
 (() => {
-  const YT_PRIMARY_ID = 'cnMX-Z3UkZ4';
-  const YT_FALLBACK_IDS = ['1u_HAAnBJiA', '5T54dha6I7A'];
-  let fallbackIdx = -1;
-  let currentVideoId = YT_PRIMARY_ID;
-  let player = null;
-  let ready = false;
-  let isPlaying = false;
-  let isMuted = false;
-  let autoMutedForPolicy = false;
   let userPaused = false;
   let pausedByLeave = false;
-  let savedPosSec = 0;
-  let pendingResumeSeekSec = null;
-  let apiReadyFired = false;
+  let autoBlockedForPolicy = false;
+  let savedTime = 0;
 
   const ui = () => ({
+    audio: document.getElementById('bgAudio'),
     navBtn: document.getElementById('musicNavBtn'),
     playBtn: document.getElementById('musicPlayPauseBtn'),
     muteBtn: document.getElementById('musicMuteBtn'),
     unmuteHint: document.getElementById('musicUnmuteHint'),
-    trackTitle: document.getElementById('musicTrackTitle'),
     eq: document.getElementById('musicEq'),
     dock: document.getElementById('musicDock'),
     dockToggle: document.getElementById('musicDockToggle'),
     menuMusicBtn: document.getElementById('menuMusicBtn'),
+    seekRange: document.getElementById('musicSeekRange'),
+    volRange: document.getElementById('musicVolumeRange'),
+    curTimeEl: document.getElementById('musicCurTime'),
+    durTimeEl: document.getElementById('musicDurTime'),
   });
 
+  const formatTime = (sec) => {
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
+
   function syncUI() {
-    const { navBtn, playBtn, muteBtn, unmuteHint, eq, menuMusicBtn } = ui();
-    const soundActive = isPlaying && !isMuted && !autoMutedForPolicy;
+    const { audio, navBtn, playBtn, muteBtn, unmuteHint, eq, menuMusicBtn, seekRange, curTimeEl, durTimeEl } = ui();
+    const isPlaying = !!(audio && !audio.paused && !audio.ended);
+    const isMuted = !!(audio && (audio.muted || audio.volume === 0));
 
     if (navBtn) {
       navBtn.classList.toggle('playing', isPlaying);
       const span = navBtn.querySelector('span');
       if (span) {
-        span.textContent = autoMutedForPolicy
-          ? 'Bật tiếng'
+        span.textContent = autoBlockedForPolicy && !isPlaying
+          ? 'Bật nhạc'
           : isPlaying
           ? 'Đang phát'
           : 'Nhạc nền';
@@ -59,248 +61,160 @@
     }
     if (muteBtn) {
       const mic = muteBtn.querySelector('i');
-      const muted = isMuted || autoMutedForPolicy;
-      if (mic) mic.className = muted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
-      muteBtn.classList.toggle('is-alert', autoMutedForPolicy);
-      muteBtn.title = muted ? 'Bật âm thanh' : 'Tắt âm thanh';
-      muteBtn.setAttribute('aria-label', muted ? 'Bật âm thanh nhạc nền' : 'Tắt âm thanh nhạc nền');
-      muteBtn.setAttribute('aria-pressed', String(muted));
+      if (mic) mic.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+      muteBtn.classList.toggle('is-alert', autoBlockedForPolicy && !isPlaying);
+      muteBtn.title = isMuted ? 'Bật âm thanh' : 'Tắt âm thanh';
+      muteBtn.setAttribute('aria-label', isMuted ? 'Bật âm thanh nhạc nền' : 'Tắt âm thanh nhạc nền');
+      muteBtn.setAttribute('aria-pressed', String(isMuted));
     }
     if (unmuteHint) {
-      unmuteHint.hidden = !(autoMutedForPolicy && !userPaused);
+      unmuteHint.hidden = !(autoBlockedForPolicy && !isPlaying && !userPaused);
     }
-    if (eq) eq.classList.toggle('playing', isPlaying);
+    if (eq) eq.classList.toggle('playing', isPlaying && !isMuted);
     if (menuMusicBtn) {
-      menuMusicBtn.innerHTML = soundActive
+      menuMusicBtn.innerHTML = isPlaying
         ? '<i class="fa-solid fa-pause" aria-hidden="true"></i> Tạm dừng Nhạc nền'
         : '<i class="fa-solid fa-music" aria-hidden="true"></i> Phát Nhạc nền';
     }
+    if (audio) {
+      if (curTimeEl) curTimeEl.textContent = formatTime(audio.currentTime);
+      if (durTimeEl && Number.isFinite(audio.duration) && audio.duration > 0) {
+        durTimeEl.textContent = formatTime(audio.duration);
+      }
+      if (seekRange && Number.isFinite(audio.duration) && audio.duration > 0) {
+        seekRange.value = String((audio.currentTime / audio.duration) * 100);
+      }
+    }
   }
 
-  function unmuteAndPlay() {
-    if (!player || !ready) return;
-    autoMutedForPolicy = false;
-    userPaused = false;
-    pausedByLeave = false;
-    isMuted = false;
+  async function attemptPlay(fromGesture = false) {
+    const { audio, volRange } = ui();
+    if (!audio) return;
+    if (audio.volume === 0 && volRange && Number(volRange.value) > 0) {
+      audio.volume = Number(volRange.value) / 100;
+    } else if (audio.volume === 0) {
+      audio.volume = 0.82;
+    }
+    audio.muted = false;
     try {
-      player.unMute();
-      player.setVolume(82);
-      if (typeof player.getPlayerState === 'function' && player.getPlayerState() !== 1) {
-        player.playVideo();
-      }
-    } catch (_) {}
+      await audio.play();
+      autoBlockedForPolicy = false;
+      userPaused = false;
+      pausedByLeave = false;
+    } catch (_) {
+      autoBlockedForPolicy = true;
+    }
     syncUI();
   }
 
   function togglePlayback() {
-    if (!player || !ready) return;
-    if (autoMutedForPolicy || isMuted) {
-      unmuteAndPlay();
-      return;
-    }
-    if (isPlaying) {
+    const { audio } = ui();
+    if (!audio) return;
+    if (audio.paused || autoBlockedForPolicy) {
+      attemptPlay(true);
+    } else {
       userPaused = true;
       pausedByLeave = false;
-      try {
-        savedPosSec = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
-        player.pauseVideo();
-      } catch (_) {}
-    } else {
-      userPaused = false;
-      pausedByLeave = false;
-      try {
-        player.unMute();
-        player.setVolume(82);
-        player.playVideo();
-      } catch (_) {}
-    }
-    syncUI();
-  }
-
-  function toggleMute() {
-    if (!player || !ready) return;
-    if (isMuted || autoMutedForPolicy) {
-      unmuteAndPlay();
-    } else {
-      isMuted = true;
-      try {
-        player.mute();
-      } catch (_) {}
+      savedTime = audio.currentTime;
+      audio.pause();
       syncUI();
     }
   }
 
-  function initYouTubePlayer() {
-    const target = document.getElementById('youtube-player');
-    if (!target || player || typeof window.YT === 'undefined' || !window.YT.Player) return;
-
-    const playerVars = {
-      autoplay: 1,
-      mute: 1,
-      playsinline: 1,
-      rel: 0,
-      modestbranding: 1,
-      controls: 1,
-      enablejsapi: 1,
-    };
-    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-      playerVars.origin = window.location.origin;
+  function toggleMute() {
+    const { audio, volRange } = ui();
+    if (!audio) return;
+    if (audio.paused || autoBlockedForPolicy) {
+      audio.muted = false;
+      if (audio.volume === 0) {
+        audio.volume = 0.82;
+        if (volRange) volRange.value = '82';
+      }
+      attemptPlay(true);
+      return;
     }
-
-    player = new window.YT.Player('youtube-player', {
-      width: '100%',
-      height: '100%',
-      videoId: currentVideoId,
-      playerVars,
-      events: {
-        onReady: (event) => {
-          ready = true;
-          window.__ytMusicPlayer = event.target;
-
-          if (!document.hidden && !userPaused) {
-            try {
-              event.target.playVideo();
-              event.target.unMute();
-              event.target.setVolume(82);
-            } catch (_) {}
-
-            setTimeout(() => {
-              if (!ready || !player || userPaused || document.hidden) return;
-              let st = -1;
-              let curMuted = true;
-              try {
-                st = player.getPlayerState();
-                curMuted = player.isMuted();
-              } catch (_) {}
-
-              if (st !== 1 && st !== 3) {
-                autoMutedForPolicy = true;
-                isMuted = true;
-                try {
-                  player.mute();
-                  player.playVideo();
-                } catch (_) {}
-                syncUI();
-              } else {
-                isPlaying = true;
-                isMuted = curMuted;
-                autoMutedForPolicy = curMuted;
-                syncUI();
-              }
-            }, 650);
-          }
-        },
-        onError: (event) => {
-          // Error 101 / 150: copyright owner disabled embed -> switch seamlessly to Acoustic cover
-          if (fallbackIdx + 1 < YT_FALLBACK_IDS.length) {
-            fallbackIdx += 1;
-            currentVideoId = YT_FALLBACK_IDS[fallbackIdx];
-            const { trackTitle } = ui();
-            if (trackTitle) {
-              trackTitle.textContent = fallbackIdx === 0 ? 'Vì Anh Quá Đẹp Trai (Acoustic)' : 'Vì Anh Quá Đẹp Trai (Inst.)';
-            }
-            try {
-              event.target.loadVideoById(currentVideoId);
-              if (!document.hidden && !userPaused) {
-                event.target.playVideo();
-              }
-            } catch (_) {}
-          }
-        },
-        onStateChange: (event) => {
-          const YTState = window.YT && window.YT.PlayerState ? window.YT.PlayerState : { ENDED: 0, PLAYING: 1, PAUSED: 2 };
-          if (event.data === YTState.PLAYING) {
-            isPlaying = true;
-            isMuted = typeof event.target.isMuted === 'function' ? event.target.isMuted() : false;
-            if (!isMuted) autoMutedForPolicy = false;
-
-            if (pendingResumeSeekSec != null) {
-              const targetSec = pendingResumeSeekSec;
-              pendingResumeSeekSec = null;
-              try {
-                const cur = event.target.getCurrentTime();
-                if (targetSec > 1 && Math.abs(cur - targetSec) > 1.8) {
-                  event.target.seekTo(targetSec, true);
-                }
-              } catch (_) {}
-            }
-          } else if (event.data === YTState.PAUSED) {
-            isPlaying = false;
-          } else if (event.data === YTState.ENDED) {
-            savedPosSec = 0;
-            pendingResumeSeekSec = null;
-            if (!userPaused && !document.hidden) {
-              try {
-                event.target.seekTo(0, true);
-                event.target.playVideo();
-              } catch (_) {}
-            }
-          }
-          syncUI();
-        },
-      },
-    });
+    audio.muted = !audio.muted;
+    syncUI();
   }
 
-  window.onYouTubeIframeAPIReady = () => {
-    apiReadyFired = true;
-    if (document.readyState !== 'loading') {
-      initYouTubePlayer();
+  const unlockOnFirstGesture = (e) => {
+    const { audio } = ui();
+    if (!audio || userPaused || document.hidden) return;
+    if (e.target && e.target.closest && e.target.closest('#musicNavBtn, #musicPlayPauseBtn, #musicMuteBtn, #menuMusicBtn')) {
+      return;
     }
-  };
-
-  const unlockAudioOnFirstGesture = () => {
-    if (!ready || !player || userPaused || document.hidden) return;
-    if (autoMutedForPolicy || !isPlaying) {
-      unmuteAndPlay();
+    if (autoBlockedForPolicy || audio.paused) {
+      attemptPlay(true);
     }
   };
   ['pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
-    window.addEventListener(evt, unlockAudioOnFirstGesture, { capture: true, passive: true });
+    window.addEventListener(evt, unlockOnFirstGesture, { capture: true, passive: true });
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!player || !ready) return;
+    const { audio } = ui();
+    if (!audio) return;
     if (document.hidden) {
-      if (isPlaying && !userPaused) {
+      if (!audio.paused && !userPaused) {
         pausedByLeave = true;
-        try {
-          savedPosSec = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
-          player.pauseVideo();
-        } catch (_) {}
+        savedTime = audio.currentTime;
+        audio.pause();
       }
-    } else {
-      if (pausedByLeave && !userPaused) {
-        pausedByLeave = false;
-        pendingResumeSeekSec = savedPosSec;
-        try {
-          if (savedPosSec > 0.5) player.seekTo(savedPosSec, true);
-          player.playVideo();
-        } catch (_) {}
+    } else if (pausedByLeave && !userPaused) {
+      pausedByLeave = false;
+      if (savedTime > 0 && Math.abs(audio.currentTime - savedTime) > 1) {
+        audio.currentTime = savedTime;
       }
+      attemptPlay(false);
     }
   });
 
   window.addEventListener('pagehide', () => {
-    if (player && ready && isPlaying) {
+    const { audio } = ui();
+    if (audio && !audio.paused) {
       pausedByLeave = true;
-      try {
-        savedPosSec = typeof player.getCurrentTime === 'function' ? player.getCurrentTime() : 0;
-        player.pauseVideo();
-      } catch (_) {}
+      savedTime = audio.currentTime;
+      audio.pause();
     }
   });
 
   document.addEventListener('DOMContentLoaded', () => {
-    if ((apiReadyFired || (window.YT && window.YT.Player)) && !player) initYouTubePlayer();
+    const { audio, navBtn, playBtn, muteBtn, unmuteHint, dock, dockToggle, menuMusicBtn, seekRange, volRange } = ui();
 
-    const { navBtn, playBtn, muteBtn, unmuteHint, dock, dockToggle, menuMusicBtn } = ui();
+    if (audio) {
+      audio.volume = 0.82;
+      audio.addEventListener('play', syncUI);
+      audio.addEventListener('pause', syncUI);
+      audio.addEventListener('timeupdate', syncUI);
+      audio.addEventListener('loadedmetadata', syncUI);
+      audio.addEventListener('volumechange', syncUI);
+      if (!document.hidden && !userPaused) {
+        attemptPlay(false);
+      }
+    }
+
     if (navBtn) navBtn.addEventListener('click', togglePlayback);
     if (playBtn) playBtn.addEventListener('click', togglePlayback);
     if (muteBtn) muteBtn.addEventListener('click', toggleMute);
-    if (unmuteHint) unmuteHint.addEventListener('click', unmuteAndPlay);
+    if (unmuteHint) unmuteHint.addEventListener('click', () => attemptPlay(true));
     if (menuMusicBtn) menuMusicBtn.addEventListener('click', togglePlayback);
+
+    if (seekRange && audio) {
+      seekRange.addEventListener('input', () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          audio.currentTime = (Number(seekRange.value) / 100) * audio.duration;
+          syncUI();
+        }
+      });
+    }
+
+    if (volRange && audio) {
+      volRange.addEventListener('input', () => {
+        audio.volume = Number(volRange.value) / 100;
+        if (audio.volume > 0 && audio.muted) audio.muted = false;
+        syncUI();
+      });
+    }
 
     if (dock && dockToggle) {
       dockToggle.addEventListener('click', () => {
